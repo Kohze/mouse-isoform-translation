@@ -28,12 +28,12 @@
 {\small \textsuperscript{1}Vaionex Corporation}\\
 {\small \textsuperscript{2}Cornell University}\\
 {\small Correspondence: \href{mailto:robin@vaionex.com}{robin@vaionex.com}}}
-\date{24 December 2026}
+\date{24 December 2026 \quad\textperiodcentered\quad Revised preprint 2}
 \begin{document}
 \maketitle
 \vspace{-1.1em}
 \begin{abstract}
-We asked which properties of mouse muscle transcripts predict a deposited polysome-based score. We reproduced four score columns for 6,278 transcripts from six count libraries and three lengths. In 6,262 modeled transcripts, inverse length product alone recovered 89.4\% of three-way labels. Rank correlation between the modeled score and the normalized heavy fraction was \ensuremath{-}0.128 across transcripts but averaged +0.759 within ten groups of similar length product. The ratio before length division correlated at +0.981 overall. In paired evaluations of the same test transcripts, mean multiclass AUC rose from 0.612 to 0.884 when related records were available in training. In the original row splits, predictions reached 0.821 against the deposited labels and 0.482 against heavy-fraction labels. Both the score definition and the training split affect what prediction performance can establish. Direct heavy-fraction recovery is itself an assay endpoint and cannot establish protein production.
+We asked which properties of mouse muscle transcripts predict a deposited polysome-based score. We reproduced four score columns for 6,278 transcripts from six count libraries and three lengths. In 6,262 modeled transcripts, inverse length product alone recovered 89.4\% of three-way labels. Rank correlation between the modeled score and the normalized heavy fraction was \ensuremath{-}0.128 across transcripts but averaged +0.759 within ten groups of similar length product. The ratio before length division correlated at +0.981 overall. In paired evaluations of the same test transcripts, mean multiclass AUC rose from 0.612 to 0.884 when related records were available in training. In the original row splits, predictions reached 0.821 against the deposited labels and 0.482 against heavy-fraction labels. Among 482 loci with multiple test transcripts, locus means accounted for 92.6\% of the joint model’s Brier gain on the deposited score. Direct heavy-fraction recovery is itself an assay endpoint and cannot establish protein production.
 \end{abstract}
 {\raggedright\noindent\textbf{Keywords}\quad polysome profiling, isoform translation, untranslated regions, transcript length, mouse muscle, predictive validation\par}
 
@@ -269,6 +269,25 @@ We partitioned P into quantile groups without splitting equal values. Within eac
 With at least 100 counts in each replicate block, the pooled TE3 correlation was \ensuremath{-}0.371, while the mean over ten length groups was +0.585. At fifty groups it was +0.927. These groups contain only 19 or 20 transcripts each. Narrowing the denominator range mechanically brings the TE3 ranking closer to that of the undivided ratio. This sensitivity analysis isolates a property of the score construction. Biological differences associated with length can also be removed by grouping. A score that preserves much of the within-group ranking can therefore disagree with the count-based ranking across the full population.
 
 \FloatBarrier
+\clearpage
+\mkhead{Do related training records help distinguish isoforms?}
+The same test transcript can benefit from a better estimate for its entire locus and from a better estimate of its difference from other transcripts. The distinction parallels the separation of gene and pair effects in a \href{https://doi.org/10.5281/zenodo.25255420}{study of paralog predictions}. We revisited the training swaps using only groups with two or more test transcripts from a locus in the same split. This retained 3,715 test appearances of 2,141 transcripts in 1,375 groups across 482 loci.
+
+Write $e_i$ for the three predicted probabilities minus the observed class indicator vector. For a group of size $n$ and mean error $\bar e$,
+\[
+ n^{-1}\sum_i\|e_i\|^2=\|\bar e\|^2+n^{-1}\sum_i\|e_i-\bar e\|^2 .
+\]
+This is the squared-error partition underlying the \href{https://doi.org/10.1175/2007WAF2006116.1}{within-bin Brier terms of Stephenson and colleagues}. We subtracted each loss with related training records available from its value with those records absent. We averaged groups within locus, then gave each locus equal weight. These gains refer to this subset and weighting. They do not decompose the AUC in Figure U4.
+
+\medskip\noindent\includegraphics[width=\linewidth]{figures/revision.pdf}
+\legendtext{\textbf{Figure U7. Where did the improvement occur?} a, The two terms sum to the total reduction in multiclass Brier loss. Score denotes the deposited TE3 classes and heavy denotes the heavy-fraction classes. b, Within-locus gains on an expanded scale. Bars span the central 95\% of 4,000 resampled locus means, keeping predictions fixed. Shared training sets and assay uncertainty are outside these intervals.}
+
+For the joint model, the locus mean contributed 0.18231 of the 0.19688 gain against TE3 (92.6\%). Distinctions within loci also improved. The gain was 0.01457 for TE3 and 0.00253 for the heavy fraction. The paired difference was 0.01205 (descriptive interval 0.00543 to 0.01848). With numeric features alone it was 0.00878 (0.00299 to 0.01451).
+
+When all tested transcripts in a group have the same class, additional dispersion can only increase the within-group loss relative to identical predictions. Restricting to groups where both outcomes varied left 138 loci. The joint model gained 0.05826 for TE3 and 0.02336 for the heavy fraction in these groups. This restriction uses the outcomes and is exploratory. The two labels differ in their definition and noise. A larger gain for the deposited score cannot establish more accurate prediction of protein production.
+
+
+\clearpage
 \mkhead{Interpretation}
 
 The study provided end-resolved data that made this comparison possible. We recover the central numerical behavior of its public classifiers and the archived regressor. The modeling label mixes a term sensitive to measured differences across fractions with an exactly recoverable length term. The latter accounts for most observed ranking structure. Leaving the coding length out of the input matrix cannot remove its contribution to the outcome. Likewise, a successful prediction for a new isoform of a represented locus and a successful prediction at a previously unseen locus are different scientific tasks.
