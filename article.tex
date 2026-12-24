@@ -1,0 +1,489 @@
+% XeLaTeX, two passes. Libraries and data used for the analyses are separate.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=26mm,headheight=14pt]{geometry}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\usepackage{graphicx,booktabs,amsmath,amssymb,needspace,microtype,array,enumitem,placeins,xurl}
+\usepackage[super,comma,sort&compress]{natbib}
+\usepackage[unicode,hidelinks,pdfhighlight=/N]{hyperref}
+\hypersetup{pdfauthor={Robin Gounder and Samuel Schmidt},pdftitle={Transcript length and shared loci predict isoform translation scores in mouse muscle},pdfkeywords={polysome profiling, isoform translation, untranslated regions, transcript length, mouse muscle, predictive validation}}
+\urlstyle{same}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.2em}
+\clubpenalty=10000 \widowpenalty=10000
+\raggedbottom
+\linespread{1.105}
+\renewcommand{\bibfont}{\linespread{1.075}\small\raggedright}
+\setlength{\bibsep}{5.3pt}
+\newcommand{\mkhead}[1]{\Needspace{6\baselineskip}\section*{#1}\addcontentsline{toc}{section}{#1}}
+\newcommand{\mksub}[1]{\Needspace{5\baselineskip}\subsection*{#1}}
+\newcommand{\codeword}[1]{{\small\ttfamily #1}}
+\newcommand{\legendtext}[1]{\par\smallskip\begingroup\small\raggedright\noindent #1\par\endgroup}
+\renewcommand{\topfraction}{.92}
+\renewcommand{\bottomfraction}{.86}
+\renewcommand{\textfraction}{.07}
+\renewcommand{\floatpagefraction}{.7}
+\title{\vspace{-1.6em}Transcript length and shared loci predict isoform\\translation scores in mouse muscle}
+\author{Robin Gounder\textsuperscript{1}, Samuel Schmidt\textsuperscript{1,2}\\[3pt]
+{\small \textsuperscript{1}Vaionex Corporation}\\
+{\small \textsuperscript{2}Cornell University}\\
+{\small Correspondence: \href{mailto:robin@vaionex.com}{robin@vaionex.com}}}
+\date{24 December 2026}
+\begin{document}
+\maketitle
+\vspace{-1.1em}
+\begin{abstract}
+We asked which properties of mouse muscle transcripts predict a deposited polysome-based score. We reproduced four score columns for 6,278 transcripts from six count libraries and three lengths. In 6,262 modeled transcripts, inverse length product alone recovered 89.4\% of three-way labels. Rank correlation between the modeled score and the normalized heavy fraction was \ensuremath{-}0.128 across transcripts but averaged +0.759 within ten groups of similar length product. The ratio before length division correlated at +0.981 overall. In paired evaluations of the same test transcripts, mean multiclass AUC rose from 0.612 to 0.884 when related records were available in training. In the original row splits, predictions reached 0.821 against the deposited labels and 0.482 against heavy-fraction labels. Both the score definition and the training split affect what prediction performance can establish. Direct heavy-fraction recovery is itself an assay endpoint and cannot establish protein production.
+\end{abstract}
+{\raggedright\noindent\textbf{Keywords}\quad polysome profiling, isoform translation, untranslated regions, transcript length, mouse muscle, predictive validation\par}
+
+\mkhead{Introduction}
+
+Joint end maps,\cite{r1} natural leader measurements,\cite{r2,r3,r5} initiation maps \cite{r4} and alternative promoter studies \cite{r6,r7,r8,r9} explain how length can carry biological information. Long-read transcript surveys \cite{r10,r11,r13} and splice-junction methods \cite{r12} distinguish end variation from internal exon structure. Reporter and polysome studies,\cite{r14,r15,r17} model comparisons \cite{r16} and initiation assays \cite{r18,r19,r20} address different steps between sequence and protein production.
+
+Initiation calls,\cite{r21} variation in sequence context,\cite{r22,r23} alternative termini \cite{r27} and leader variation in dosage-sensitive genes \cite{r30} complicate biological interpretation. Measurement noise,\cite{r24} adjustment for RNA abundance,\cite{r25} footprint quality,\cite{r26} replication \cite{r28,r29} and count transformation \cite{r32} affect the observed target. Dependence across training and test records \cite{r31} presents a separate question.
+
+\mkhead{Why revisit the endpoint?}
+
+The biological premise has independent support. Rojas-Duran and Gilbert compared alternative yeast leaders.\cite{r33} Floor and Doudna measured isoform-specific translation in human cells and tested regulatory sequences from transcript ends.\cite{r34} Calvo et al. linked upstream reading frames to differences in mammalian protein expression.\cite{r35} These observations explain why a length association can have biological content even when the scoring formula also depends on length.
+
+Two versions of one messenger RNA can differ by one untranslated end while sharing every codon of the main protein. The versions can differ in stability, ribosome recruitment, the positions of translating ribosomes or the recovery of the RNA during fractionation. A sequence model could predict one of these quantities, a combination of them, or the way the measurement was normalized. The alternatives have different evolutionary implications. In particular, a pattern induced by the denominator gives no estimate of the selective cost of an upstream reading frame.
+
+\href{https://doi.org/10.1093/nar/gkag1304}{Ogran, Green, Hayat, Sinha, Avinoam, Azuri and Dikstein} combined paired transcript ends with polysome profiling in mouse muscle cells. Their study reported a best combined classification AUC of about 0.84, higher predictive utility of 3\ensuremath{^{\prime}} features and laboratory tests of selected regulatory hypotheses. The displayed equation uses heavy counts divided by counts across free, light and heavy fractions after normalization. The surrounding methods also discuss combined light and heavy counts. Figures refer to scaling. We therefore ask what the public files implement and compare both count-based readings. We make no assumption about why any transformation was applied or which unpublished intermediate files existed.
+
+\href{https://doi.org/10.1186/s13059-024-03369-6}{Schlusser, González, Pandey and Zavolan} emphasized differences between training targets and the difficulty of predicting translation of endogenous messages. \href{https://doi.org/10.1038/s41592-024-02362-y}{Recommendations for biological model assessment} further distinguish tests on related data from extrapolation. Here the same experiment permits us to vary the outcome while keeping predictions fixed, and to vary the availability of related training examples while keeping evaluation transcripts fixed.
+
+\mkhead{Results}
+
+\mksub{Identical count vectors give different labels}
+
+We joined \href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE303288}{GEO series GSE303288} and the \href{https://github.com/ArielOgran82/5-and-3-UTRs-translational-regulatory-features/tree/59c6078d17c33c490d2f9671ce17b474d41a1172}{versioned model repository}. Of 13,045 counted transcripts, precisely the 7,123 with total count above ten were represented in the processed files. Each had matching interval, strand and coverage. Of 6,278 with score values, 6,262 had both end sequences. This last number is the modeling denominator specified in the \href{https://github.com/ArielOgran82/5-and-3-UTRs-translational-regulatory-features/blob/59c6078d17c33c490d2f9671ce17b474d41a1172/models/model_metadata.json}{model metadata}, which identifies TE3 as the continuous target and its quartile groups as the classification target.
+
+Among the 6,262 transcripts, 71 distinct six-count vectors occurred more than once. They covered 154 transcripts and 96 pairwise comparisons. Every repeated vector had different TE3 values across transcripts. The median ratio of largest to smallest magnitude was 3.30. In 43 groups the label changed, including seven spanning the bottom and top quartiles. Counts in the repeated groups were low, from 11 to 25 in total. This is a useful diagnostic because any deterministic function of only those counts and shared library constants must agree on exact matches. We use a different argument below for the other transcripts.
+
+Let $C$ denote the public column \codeword{Tx\_length}, $U_5$ and $U_3$ the end lengths, $D=C+U_5+U_3$ and $P=CD$. For otherwise identical counts, the fitted powers of $C$ and $D$ were both $-1$ to numerical precision. Matching end offsets to an independent mouse transcript annotation verified that $C$ corresponded to a spliced coding length in at least 3,556 modeled transcripts. The identity below is expressed in the observed columns so that it does not depend on resolving the annotation of every row.
+
+\mksub{The same formula predicts all four score columns}
+
+A second diagnostic uses only the three repository scores. For all 6,278 scored records,
+
+\[\widehat P=\frac{\mathrm{TE}/\mathrm{TE3}-1}{\mathrm{TE2}}\]
+
+returned the observed product after rounding to the nearest integer. The largest relative discrepancy before rounding was $7.45\times10^{-13}$. No fitting to expression data is involved in this check. It includes the unique count patterns.
+
+We next reprocessed the count matrix without supplying any published scores to the calculation. We estimated size factors across the 7,123 records and applied the regularized log transformation in \href{https://doi.org/10.1186/s13059-014-0550-8}{DESeq2} with a design for fraction. Write $F,L,H$ for the arithmetic means of the two transformed measurements for each fraction. We obtained the following identities.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.21}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.31\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.39\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3\linewidth-2\tabcolsep\relax}}
+\toprule
+{\bfseries File and column} & {\bfseries Reconstructed quantity} & {\bfseries Maximum absolute error} \\\midrule
+GEO, TE & $(H/F)/D$ & $2.66\times10^{-13}$ \\
+Modeling table, TE & $(H/F)/P$ & $1.58\times10^{-16}$ \\
+Modeling table, TE2 & $[(H+L)/F]/P$ & $1.79\times10^{-16}$ \\
+Modeling table, TE3 & $[H/(F+L+H)]/P$ & $5.09\times10^{-20}$ \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+All errors are rounded up. Locations of missing scores and all 6,262 classification labels agreed. The maximum relative error for TE3 was below $3.38\times10^{-13}$. The standalone calculation (\nolinkurl{code/u_reconstruct.R}) is short enough to check independently. Multiple computational histories could generate the same four columns. We identify the mapping from these inputs to these outputs.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.61\textheight,keepaspectratio]{figures/figU1.pdf}
+\legendtext{\textbf{Figure U1.} Evidence from repeated counts and from the full panel. Panels a and b show exact ratios and recovery of the length product. Panels c and d show percentile densities for the inverse product and the direct heavy fraction against TE3. Both maps use identical percentile bins and the same logarithmic count scale, including zero. Darker cells contain more transcripts. The length product is Tx\_length \ensuremath{\times} (Tx\_length + 5\ensuremath{^{\prime}} UTR length + 3\ensuremath{^{\prime}} UTR length). The score before length division is TE3 multiplied by this product. Correlations use ranks. Data sources in paper U / Ogran et al..\cite{r17}}
+\end{figure}
+
+\mksub{What the ranking measures}
+
+A ratio of logarithms has a different interpretation from a proportion of molecules. For example, adding the same constant $c$ to the three transformed values gives $(H+c)/(F+L+H+3c)$, which tends to one third as $c$ increases. A count fraction is invariant under a common multiplicative change of scale. Regularized logs also depend on information across the dataset. Among the modeled transcripts nine TE3 values were negative. The three transformed parts implied by the scores, expressed as shares of their sum, fell outside the unit interval for at least one part in 66 transcripts. This problem is separate from the division by $P$.
+
+Our main direct comparator rescales each count by its library’s total across all 13,045 public rows, then pools replicates. This is one reproducible estimate of heavy recovery. Unknown material recovery, fraction width and sequencing depths prevent identification of a physical probability from these tables alone.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.21}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.38\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.16\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.26\linewidth-2\tabcolsep\relax}}
+\toprule
+{\bfseries Quantity compared with TE3} & {\bfseries Spearman correlation} & {\bfseries Same label} & {\bfseries Swaps of opposite extremes} \\\midrule
+Inverse length product & 0.971 & 89.4\% & 2 \\
+Heavy count fraction & \ensuremath{-}0.128 & 36.6\% & 980 \\
+Light plus heavy count fraction & \ensuremath{-}0.154 & 36.5\% & 1,006 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+The length-free ratio $R=P\,\mathrm{TE3}$ correlated with the direct heavy fraction at 0.981 by rank. Once the division was applied, squared Pearson correlation of $\log_2 \mathrm{TE3}$ with $-\log_2 P$ was 0.945 among 6,253 positive records. This is a descriptive regression. The terms in the score covary. At total count at least 100, rank correlation of TE3 with inverse product increased to 0.991, and with direct heavy recovery it fell to \ensuremath{-}0.309.
+
+An exact inequality excludes an explanation by different fixed positive library scalings alone. Across the 19,603,191 transcript pairs, 7,623,796 have the same strict heavy-fraction order for every choice of six positive multipliers. Of those, 4,499,661 were reversed by TE3. Among the reversals 561,828 had at least 100 counts on each side. The length-free ratio reversed 19,312 of the 7,623,796. The \hyperlink{suppmethods}{mathematical supplement} proves the criterion and covers separate replicate averaging. These are counts of overlapping comparisons. Treating them as independent observations would be inappropriate.
+
+\mksub{Within a coding region the shorter message receives a predictable advantage}
+
+A biological advantage for shorter transcripts depends on context. Mayr and Bartel found increased protein output from selected shorter isoforms in cancer cells.\cite{r45} Spies and colleagues found more limited effects of 3\ensuremath{^{\prime}} end choice for most messages in mouse fibroblasts.\cite{r46} The arithmetic comparison below asks which rankings change while the count measurements are held fixed.
+
+We compared transcripts with matching coding coordinates and one matching end. For short and long lengths $a<b$ and positive $R$, the ratio of scores is $(R_s/R_l)b/a$. The division changes the winner exactly when
+
+\[a/b < R_s/R_l < 1 ,\]
+
+apart from ties. Every strict reversal then favors the short transcript. This implication survives perfect matching on the coding sequence because total length remains in the score.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.21}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.23\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.24\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.16\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.17\linewidth-2\tabcolsep\relax}}
+\toprule
+{\bfseries End that varies} & {\bfseries Pairs with positive scores} & {\bfseries Higher heavy recovery on short} & {\bfseries Higher $R$ on short} & {\bfseries Higher TE3 on short} \\\midrule
+5\ensuremath{^{\prime}}, no extra AUG on long & 577 & 274 & 287 & 324 \\
+5\ensuremath{^{\prime}}, extra AUG on long & 290 & 210 & 214 & 247 \\
+3\ensuremath{^{\prime}} only & 311 & 136 & 135 & 245 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+For the 311 trailer comparisons from 183 genes, the final division alone added 35.4 percentage points to the proportion favoring the shorter message. A descriptive interval clustering comparisons within gene was 29.6 to 41.2 points. One pair per host gave 35.0 points. All 110 switches satisfied the inequality. The effect for leaders was smaller. With an extra AUG, the short transcript already had higher heavy recovery in 72.4\% of pairs. These examples show why the contrast before the division matters to a claim about a specific biological feature.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.61\textheight,keepaspectratio]{figures/figU2.pdf}
+\legendtext{\textbf{Figure U2.} Matched transcript ends. Panel a gives the fraction favoring the shorter transcript with descriptive 95\% gene-clustered intervals. The first two groups compare leaders. In b, each point is a 3\ensuremath{^{\prime}} comparison. The region between zero and the negative length ratio on log scales contains all switches made by the final division. In a, the AUG category refers to the extra portion of the longer leader. Ties count as half. The plotted score before scaling is TE3 multiplied by the length product. The log score ratio uses short over long and the log length ratio uses long over short. Data sources in paper U / Ogran et al..\cite{r17}}
+\end{figure}
+
+\mksub{Changing the test question changes model performance}
+
+The target distinguishes studies that all use sequence prediction. Sample et al. measured polysome loading of randomized leaders.\cite{r36} Zheng et al. trained RiboNN on mammalian footprint-based efficiency measurements.\cite{r37} Our target-switch comparison applies to the scores deposited by Ogran et al. \cite{r17} and has no direct bearing on the predictive performance of those other models.
+
+We independently implemented the combined random forest following the \href{https://github.com/ArielOgran82/5-and-3-UTRs-translational-regulatory-features/blob/59c6078d17c33c490d2f9671ce17b474d41a1172/pipeline_input_scripts_and_dependencies/scripts/03_cv_models3and4.py}{public comparison script}. The feature counts selected for the combined TE3 model agreed on all ten splits. Mean AUC was 0.821, compared with 0.823 in the repository. This is close numerical agreement for a refit. It does not imply identical prediction vectors.
+
+To ask which measurement the predictions rank, we kept the probabilities fixed and changed only the class being evaluated. In a separate positive control we retrained on the heavy fraction. We repeated the tests on disjoint chromosomes with class boundaries estimated within training folds.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.21}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.24\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.27\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.25\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.24\linewidth-2\tabcolsep\relax}}
+\toprule
+{\bfseries Training label} & {\bfseries Evaluation label} & {\bfseries Ten row partitions} & {\bfseries Five chromosome folds} \\\midrule
+TE3 & TE3 & 0.821 & 0.634 \\
+TE3 & Inverse length product & 0.817 & 0.627 \\
+TE3 & Heavy fraction & 0.482 & 0.486 \\
+TE3 & Light plus heavy & 0.454 & 0.421 \\
+Heavy fraction & Heavy fraction & 0.707 & 0.585 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+All entries are means of the unweighted pairwise multiclass AUC within split. Chance performance is 0.5. The results are consistent with the classifier learning ranks of the length-dependent label. The combined classifier never saw the coding length as an explicit feature. It could use correlated information, especially the family and the length of one end. The direct heavy-fraction refit shows that some information about recovery was available in the same features.
+
+\mksub{Access to another isoform changes the prediction for a fixed transcript}
+
+An average 63.2\% of test transcripts in row splits overlapped a training locus on the same strand, directly or through connected transcripts. An exact match to at least one untranslated end occurred in 61.7\%. A chromosome comparison alone could conflate access to relatives, different sample sizes and a different test population.
+
+We therefore repeated the row tests with paired training arms. We placed each shared locus in just one arm by random assignment within pairs of similarly sized families. The arms had the same training size, between 3,015 and 3,054. Each eligible test transcript was evaluated twice, once with its relatives available and once without. Across splits the contrast covered 7,916 test records representing 3,944 transcripts in 1,359 loci.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.21}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.18\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.19\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.19\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.24\linewidth-2\tabcolsep\relax}}
+\toprule
+{\bfseries Outcome} & {\bfseries Relative available} & {\bfseries Relative absent} & {\bfseries Average AUC gain} & {\bfseries Observed range of gains} \\\midrule
+TE3 & 0.884 & 0.612 & 0.272 & 0.253 to 0.286 \\
+Heavy fraction & 0.752 & 0.559 & 0.192 & 0.150 to 0.230 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+For test transcripts with no relative in either training arm the mean differences between the same two fits, in a fixed arm order, were under 0.002 in magnitude. For eligible transcripts the TE3 multiclass Brier loss fell by 0.228 per distinct transcript and by 0.191 when averaged equally by locus. Pairing controls the test population. It does not hold all other training loci fixed or determine what a forest uses as its cue. These comparisons concern the consequences of allowing related information under a specified sampling design.
+
+\textbf{Post hoc sensitivity analysis. Where does the gain in prediction occur?}
+
+Within each split we partitioned the joint model’s reduction in mean Brier loss by whether either untranslated sequence matched the original training pool. We multiplied each subgroup’s reduction by its fraction of eligible test records and averaged contributions across ten splits. Exact matches accounted for 7,707 of 7,916 records (97.4\%) and 99.4\% of the mean TE3 reduction. Their prevalence alone gives this group substantial weight. Matching was assessed before the training arms were formed. The calculation cannot identify which sequence the model used.
+
+The 209 records without an exact match represented 165 transcripts at 114 loci. Their mean Brier improvement per distinct transcript was 0.060 for TE3 and 0.018 for heavy fraction. AUC improved in nine and six of ten splits, respectively. Splits share records. The limited unmatched sample leaves the extent of generalization uncertain.
+
+\mksub{Regression depends on the domain being evaluated}
+
+We then reproduced a single \href{https://github.com/ArielOgran82/5-and-3-UTRs-translational-regulatory-features/blob/59c6078d17c33c490d2f9671ce17b474d41a1172/pipeline_input_scripts_and_dependencies/scripts/02_retrain_xgb_regressor.py}{packaged regression comparison}, distinct from the manuscript’s best reported correlation near 0.69. Among 311 test transcripts, the repository’s outcome rule retained 305 within asymmetric training-derived limits. The combined model recovered all 5,440 selected features by count and matched the stored Pearson correlation of 0.667380 to numerical precision. On all 311 with the model unchanged, correlation was 0.212. Rank correlations were 0.691 and 0.687, respectively. Extreme values have a large influence on linear performance here. An estimate restricted to outcomes that pass the filter describes a population whose membership requires observing the answer.
+
+Of the retained test transcripts, 224 had relatives in the retained training set and gave a Pearson correlation of 0.772. For the other 81 the correlation was 0.366. For the same 305 test predictions evaluated against direct heavy recovery, it was \ensuremath{-}0.103. These subgroup estimates are descriptive and have different test populations. The paired classification experiment addresses the corresponding comparison with a common test set.
+
+The repository describes the regressor in two ways. The main description specifies both ends, while the scope field and a script comment describe exclusion of the 3\ensuremath{^{\prime}} end. In the archived script the pattern for exclusion is defined but never read. Using features from both ends reproduced the statistic. Applying the stated pattern instead gave 1,276 features and a test correlation of 0.419. This resolves how to reproduce that particular archive value and does not establish what every figure in the article used.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.61\textheight,keepaspectratio]{figures/figU3.pdf}
+\legendtext{\textbf{Figure U3.} What the model predicts. In a, larger points mark split means and lines span the observed split range. In b, each thin line connects the same evaluation population under two training conditions. In c, the first four comparisons use TE3 and the last evaluates the same retained predictions against heavy recovery. In c, the retained 305 satisfy limits derived from training outcomes. The 224 related and 81 unrelated transcripts partition those 305 by locus overlap. This is a separate regression evaluation. Data sources in paper U / Ogran et al..\cite{r17}}
+\end{figure}
+
+\mksub{Why the relative ranking of the two ends depends on the task}
+
+We refitted models restricted to features from one end. For TE3 in transcript partitions the two AUCs closely approached the published end comparison of 0.70 and 0.81. The difference diminished when the target or split was changed.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.21}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.4\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2\linewidth-2\tabcolsep\relax}}
+\toprule
+{\bfseries Endpoint and assessment} & {\bfseries 5\ensuremath{^{\prime}} features} & {\bfseries 3\ensuremath{^{\prime}} features} & {\bfseries 3\ensuremath{^{\prime}} minus 5\ensuremath{^{\prime}}} \\\midrule
+TE3, transcript split & 0.706 & 0.806 & +0.100 \\
+TE3, held-out chromosomes & 0.569 & 0.602 & +0.033 \\
+Inverse product, transcript split & 0.705 & 0.844 & +0.139 \\
+Heavy fraction, transcript split & 0.660 & 0.681 & +0.021 \\
+Heavy fraction, held-out chromosomes & 0.564 & 0.542 & \ensuremath{-}0.023 \\
+Light plus heavy, held-out chromosomes & 0.571 & 0.591 & +0.021 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+Differences were calculated before rounding. Matching the number of sequence windows across the two ends gave nearly identical comparisons. An exact training sequence recurred in 51.8\% of test rows for the 3\ensuremath{^{\prime}} end and 15.8\% for the 5\ensuremath{^{\prime}} end. A simple lookup based on exact matches, falling back to class frequencies otherwise, gave TE3 AUCs of 0.762 and 0.593 respectively. Both approached 0.5 on held-out chromosomes.
+
+The sign of the small held-out difference for heavy recovery also depends on the loss function. When each transcript is weighted equally the 3\ensuremath{^{\prime}} feature set had lower Brier loss by 0.0057, with a descriptive locus-clustered interval from \ensuremath{-}0.0012 to 0.0126. AUC assesses ordering, whereas Brier loss also depends on probability calibration. This comparison gives no reliable basis for a universal ordering of the two ends.
+
+The same dependence has a consequence within a gene. In the 311 trailer comparisons, an out-of-chromosome TE3 classifier ranked the shorter message higher in 80.9\% of comparisons. It agreed with the direction of TE3 in 71.5\% and with heavy recovery in 40.7\%, counting ties as half a success. The classifier refitted directly on the heavy fraction agreed with the latter in 58.2\%. Even the 71.5\% figure is below the elementary rule of always choosing the shorter trailer for TE3, which gives 78.8\%.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.61\textheight,keepaspectratio]{figures/figU4.pdf}
+\legendtext{\textbf{Figure U4.} Mean paired AUC changes with and without training relatives. Lines span ten splits. End matches compare the test sequence with the full training pool before arm assignment. An exact match need not come from the relative in that arm. Eligible groups overlap. Only 13–31 test records per split lack a match at either end. Controls have no relative in either arm and compare arm 1 minus arm 0. Split ranges are descriptive. Data sources in paper U / Ogran et al..\cite{r17}}
+\end{figure}
+
+\mkhead{Agreement across fraction libraries and count thresholds}
+
+We split the six Ogran et al.\cite{r17} libraries by replicate label into two blocks, each containing free, light and heavy fractions. We scaled each library using totals across 13,045 rows and computed H/(F + L + H) per block. We required at least 1, 10, 20, 50 or 100 raw counts summed within each block. Within each retained set we recomputed each score’s quartiles, defining low as at or below the first quartile and high as above the third.
+
+Of 6,262 transcripts, 6,251 passed at one count. The two heavy shares correlated at 0.596 by Spearman rank, while TE3 correlated with them at \ensuremath{-}0.058 and \ensuremath{-}0.178. Of 1,773 transcripts in the same extreme in both blocks, 585 fell in the opposite TE3 extreme. At 20 counts, 2,566 remained. TE3 correlations were \ensuremath{-}0.211 and \ensuremath{-}0.335, compared with 0.933 and 0.940 for the undivided product P \ensuremath{\times} TE3. After each chromosome omission, agreement between blocks ranged from 0.795 to 0.804 and both TE3 correlations remained negative.
+
+At 100 counts, 988 remained. Block agreement reached 0.886 and 177 of 377 concordant extremes reversed. Thresholds change transcript composition. Both published and reconstructed scores share inputs with the blocks. These comparisons test ordering relative to heavy occupancy. They cannot establish protein flux or determine the authors’ intended target.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.61\textheight,keepaspectratio]{figures/figU5.pdf}
+\legendtext{\textbf{Figure U5.} Agreement across blocks and discordance among concordant extremes. Denominators vary with the count threshold. The two blocks separate fraction measurements while TE3 uses the pooled information.}
+\end{figure}
+
+\mkhead{When does the score retain the heavy-fraction ranking?}
+
+The displayed polysome equation in Ogran et al.\cite{r17} uses normalized heavy counts relative to all three fractions. Here the direct heavy share serves as a count-based reference. TE3 denotes the deposited modeling target, which additionally depends on the product P of coding and total transcript lengths. Agreement should improve as the range of P narrows if the final division drives much of the disagreement.
+
+We partitioned P into quantile groups without splitting equal values. Within each group we computed Spearman correlations of TE3 and of the undivided ratio P \ensuremath{\times} TE3 with the direct heavy share. We averaged correlations with weights proportional to group size. The pooled correlation for TE3 was \ensuremath{-}0.128. All ten deciles had positive correlations, ranging from +0.429 to +0.883, with a weighted mean of +0.759. The corresponding mean for P \ensuremath{\times} TE3 was +0.976.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.61\textheight,keepaspectratio]{figures/figU6.pdf}
+\legendtext{\textbf{Figure U6.} Agreement at comparable length products. a, All 6,262 transcripts. b, The 988 transcripts with at least 100 raw counts in each block. Lines connect size-weighted means of within-group Spearman correlations. Vertical bars span the observed group correlations for TE3. The horizontal axis indexes increasingly fine quantile partitions of the length product. Source\cite{r17}.}
+\end{figure}
+
+With at least 100 counts in each replicate block, the pooled TE3 correlation was \ensuremath{-}0.371, while the mean over ten length groups was +0.585. At fifty groups it was +0.927. These groups contain only 19 or 20 transcripts each. Narrowing the denominator range mechanically brings the TE3 ranking closer to that of the undivided ratio. This sensitivity analysis isolates a property of the score construction. Biological differences associated with length can also be removed by grouping. A score that preserves much of the within-group ranking can therefore disagree with the count-based ranking across the full population.
+
+\FloatBarrier
+\mkhead{Interpretation}
+
+The study provided end-resolved data that made this comparison possible. We recover the central numerical behavior of its public classifiers and the archived regressor. The modeling label mixes a term sensitive to measured differences across fractions with an exactly recoverable length term. The latter accounts for most observed ranking structure. Leaving the coding length out of the input matrix cannot remove its contribution to the outcome. Likewise, a successful prediction for a new isoform of a represented locus and a successful prediction at a previously unseen locus are different scientific tasks.
+
+A length-dependent index can be legitimate. For example, an analysis of ribosome density might explicitly adjust for the amount of coding sequence available. That interpretation would require a relationship between pooled bins and numbers of ribosomes, a justification of both lengths and a treatment of log-scale measurements. The public data allow a direct estimate of relative fraction recovery. Neither that comparator nor TE3 directly quantifies synthesis of the main protein. In particular, a ribosome on an upstream ORF contributes to loading while potentially reducing access to the main start.
+
+The present findings concern the deposited score, the interpretation of predictions and the population to which reported performance can be transported. They do not adjudicate individual reporter experiments, half-life measurements, or molecular interactions in isolation. Specific hypotheses still merit direct tests with an appropriately defined outcome. For predictive claims, the minimum useful comparison includes the target formula, a length-only baseline, an exact-end lookup, a new-locus evaluation and a within-locus test against fraction counts.
+
+\textbf{Status.} Independent exploratory reanalysis, with scripts and intermediate tables. The initial arithmetic discrepancy was discovered by inspection. Several normalization, matching and validation choices were investigated afterward. We have no statement from the original investigators about the intended transformation. The estimates are specific to this release and require independent reproduction before publication. \hyperlink{suppmethods}{Mathematical methods and data links} accompany this draft.
+
+\FloatBarrier
+\hypertarget{suppmethods}{}\mkhead{Supplementary methods}
+
+\mksub{Reconstruction, comparison bounds and predictive validation}
+
+\textbf{Mathematical and statistical supplement U}
+
+\mkhead{Records, joins and transformed scores}
+
+Data were retrieved from \href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE303288}{GEO GSE303288} and the \href{https://github.com/ArielOgran82/5-and-3-UTRs-translational-regulatory-features/tree/59c6078d17c33c490d2f9671ce17b474d41a1172}{pinned repository snapshot}. Files with the same basename as their public counterpart are under \codeword{ref/mouse2}. A numeric \codeword{rowID} is a zero-based index into the unfiltered 7,123 modeling records, with an independent chromosome, interval and strand key. The reader can repeat the primary score check with three files alone.
+
+\begin{enumerate}
+ \item Place \codeword{Polysom\_Profiling\_counts.csv.gz} and \codeword{Polysom\_Profiling\_data.csv.gz} from the series, and \href{https://github.com/ArielOgran82/5-and-3-UTRs-translational-regulatory-features/blob/59c6078d17c33c490d2f9671ce17b474d41a1172/TIFs_PP2.csv}{TIFs\_PP2.csv}, in the indicated directory.
+ \item Run \codeword{Rscript --vanilla code/u\_reconstruct.R} at the study root using R 4.4.0 and DESeq2 1.44.0. The calculation does not use either score column for filtering, transformation, parameter estimation or length derivation.
+ \item Check reconstruction errors (\nolinkurl{out/U2/reconstruction.csv}), the six scaling factors (\nolinkurl{out/U2/size_factors.csv}). The script checks IDs, the exact threshold population, equality of all missingness patterns, accuracy of all four scores and identity of classification labels.
+ 
+\end{enumerate}
+
+Order columns free, light, heavy in each of two replicate blocks. Fit a DESeq2 dataset with \codeword{\textasciitilde{}fraction} and default median-of-ratios size factors. Transform using \codeword{rlog(blind=FALSE)} and take arithmetic replicate means within fraction. The \href{https://www.bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html}{DESeq2 documentation} describes the transformed scale. This operation regularizes information across features and samples. A repeat with a different set of rows can change values. No attribution of the authors’ original computational steps is required for our numerical result.
+
+A useful identity follows by putting $t=\mathrm{TE}$, $u=\mathrm{TE2}$ and $v=\mathrm{TE3}$. Wherever defined, $t/v=(F+L+H)/F=1+Pu$. Hence $P=(t/v-1)/u$. The implied parts are $1/(1+Pu)$, $P(u-t)/(1+Pu)$ and $Pv$, which sum to one. In general they are signed weights. Separately, with $y=\log_2 v$, $p=-\log_2 P$ and $r=\log_2(Pv)$, we have $\mathrm{Var}(y)=\mathrm{Var}(p)+\mathrm{Var}(r)+2\,\mathrm{Cov}(p,r)$. For the positive modeled values the three terms on the right were 3.496, 0.191 and \ensuremath{-}0.464. A naïve additive attribution of the first term to an independent share would exceed the available variance.
+
+Within exact count-pattern groups we fitted log ratios on log length ratios by least squares with no intercept. Both fitted powers were \ensuremath{-}1 in each of two hash partitions of the 71 groups. The condition numbers were 2.96 and 3.43. The ratio residual in the other partition was always below $6\times10^{-15}$ in magnitude. The groups were partitioned after the pattern was noticed. The exact reconstruction across unique count vectors is the more informative check.
+
+\mkhead{A normalization-independent ordering criterion}
+
+Let $x_{ir}$ be nonnegative counts. Separate numerator libraries $A$ and other libraries $B$. For strictly positive weights $w$, define
+
+\[p_i(w)=\frac{\sum_{r\in A}w_rx_{ir}}{\sum_{r\in A\cup B} w_rx_{ir}}\]
+
+for each record with a positive denominator. Then $p_i(w)>p_j(w)$ for every such $w$ if and only if
+
+\[d_{rs}=x_{ir}x_{js}-x_{jr}x_{is}\geq 0\quad (r\in A,\ s\in B)\]
+
+with at least one strict inequality.
+
+\textbf{Proof.} Multiply the difference by the two denominators. Terms using two numerator libraries cancel. The result is $\sum_{r,s}w_rw_s d_{rs}$. Nonnegative coefficients with one positive coefficient suffice. If a coefficient is negative, set its two library weights to one and all others to a common positive number approaching zero. The sum becomes negative. If every coefficient is zero, the fractions agree for every admissible choice. This also proves the corresponding tie criterion.
+
+For separate replicate fractions averaged with arbitrary shared positive weights, restrict products to libraries in the same replicate. Sufficient and necessary conditions are nonnegative coefficients in every replicate with at least one strict coefficient overall. Necessity follows by concentrating the replicate weights on any offending replicate. Restrict to pairs with both replicate denominators defined. For combined light plus heavy use both as numerator libraries. For conditional heavy use light as the only other fraction. The proof requires fixed multipliers across transcripts. It does not cover nonlinear transforms, transcript-specific correction or explicit covariate modeling.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.21}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.35\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.17\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.18\linewidth-2\tabcolsep\relax}}
+\toprule
+{\bfseries Definition} & {\bfseries Usable transcripts} & {\bfseries Pairs with universal strict order} & {\bfseries TE3 reversals} \\\midrule
+Heavy, pooled & 6,262 & 7,623,796 & 4,499,661 \\
+Heavy, separate replicates & 6,251 & 9,023,764 & 5,236,472 \\
+Light plus heavy, pooled & 6,262 & 7,193,120 & 4,077,157 \\
+Light plus heavy, separate replicates & 6,251 & 8,959,492 & 5,067,358 \\
+Heavy among light and heavy, pooled & 6,250 & 11,785,097 & 6,530,579 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+The underlying arithmetic is integer multiplication and comparison. For example, take counts $(1,6,43,6,1,76)$ and $(79,21,3,115,12,0)$ in the stated order. The first transcript has the higher heavy fraction under every choice of multipliers. Its score is $7.99\times10^{-8}$ against $1.71\times10^{-6}$ for the second. These examples were selected for visibility after ranking. All bounds (\nolinkurl{out/U1/universal.csv}) and examples and coordinates (\nolinkurl{out/U1/order_examples.csv}) are provided.
+
+\mkhead{Annotation and paired comparisons}
+
+The mouse annotation comes from the GENCODE project.\cite{r38} We used the release-specific coordinates to check the length interpretation independently of the score reconstruction. The counts come from the Ogran et al. study \cite{r17} deposited through GEO.\cite{r39}
+
+\href{https://www.gencodegenes.org/mouse/releases.html}{GENCODE M31} corresponds to Ensembl release 108. We used the GRCm39 transcript-end displacements in the modeling table to infer candidate reference starts and ends, applied in strand order. We checked coding length and transcript length against exonic intervals in the UCSC genePred representation and coding transcripts in GENCODE. Among 3,648 modeled records with recovered transcript endpoints, 3,556 matched coding length for at least one candidate and 3,476 for all candidates. For paired analyses the reference 5\ensuremath{^{\prime}} end had to match the modeled leader as a suffix in either direction and the reference 3\ensuremath{^{\prime}} end as a prefix in either direction. A compatible coding length, unique host and unique set of coding intervals were required. This yielded 2,524 transcripts. Non-recovery can arise from the use of distinct reference ends or differences in annotation.
+
+Use nested leaders with a common 3\ensuremath{^{\prime}} cluster and sequence, different ordered cap peaks with different cap clusters, and matching coding intervals. For trailer comparisons use nested trailers of distinct lengths and terminal clusters with a common 5\ensuremath{^{\prime}} sequence and cap cluster. Logarithmic comparisons require both scores positive. The 869 original leader pairs include two pairs outside this domain. A gain of a strict win for the shorter message is recorded directly from both scores and checked independently from the threshold inequality.
+
+For a mean $m$ of $n$ pair outcomes in $G$ genes we report the descriptive standard error
+
+\[\widehat s=\frac{1}{n}\left[\frac{G}{G-1}\sum_{g=1}^G \left(\sum_{i\in g}(z_i-m)\right)^2\right]^{1/2}\]
+
+with a two-sided 95\% Student multiplier on $G-1$ degrees of freedom. Separately, average within each host before averaging hosts, or retain one pair using a fixed hash. These operations address weighting and dependence of repeated pairs within genes. They do not address common library shifts or selection of the analytic denominator.
+
+\mkhead{Classification, validation and intervention}
+
+We used the random forest algorithm of Breiman \cite{r40} through scikit-learn.\cite{r41} The unweighted one-versus-one multiclass AUC follows Hand and Till.\cite{r42} The separate continuous regression uses the XGBoost system of Chen and Guestrin.\cite{r43} The multiclass Brier loss scores the probability vector against the observed class.\cite{r44} The original implementation choices and training scripts are credited to the Ogran et al. repository.\cite{r17} Our paired training arms and alternative outcomes are additional comparisons.
+
+We reimplemented the algorithms from the archived text. We did not execute downloaded repository scripts, fitted objects or notebooks. For each end, the numeric features include sequence composition and structure fields from the input table. Fifty-two numeric columns and 24,576 normalized hexamer counts were offered. The latter use first and last 40-base leader windows plus the first two and last two 40-base trailer windows. Short ends use the available sequence, allowing overlap as in the repository. The numeric field for initiation context belongs to the leader. Except for length-only controls, selection used a training-set Kruskal–Wallis threshold of 0.5 for the joint classifier. This is a feature filter, without a significance interpretation. A vectorized tie correction computes $(n-1)$ times the ratio of between-class to total rank sums of squares and compares it with a chi-square variable on two degrees of freedom. A subset was checked against direct rank tests.
+
+We used scikit-learn 1.6.1 for standardization, median imputation of missing numeric values, partitions and random forests. A combined fit used 100 trees, and the original numeric-only check used 350. For the new end comparisons we used 100 throughout. The auxiliary sequence-only model uses the joint selector for comparability and does not claim to reproduce every stored motif-only fit.
+
+Row partition seeds were 42, 145, 201, 305, 402, 78, 299, 532, 688 and 745. Each partitions the full set into 60\%, 20\% and 20\% stratified by global TE3 classes. We use 3,757 for training and the first 1,252 of the held-out division for evaluation. We fix these assignments across targets. Row-class boundaries use whole-panel quartiles to follow the reference comparison. For the five chromosome folds we grouped by chromosome, using \codeword{GroupKFold} and only training responses for cutoffs. The split design, training size and threshold estimation thus all differ from the row case. Repeated splits are correlated. Averaged AUC is a summary over splits, with no binomial interpretation.
+
+Loci are connected components of closed transcript intervals on the same strand and chromosome. They need not be identical to biological genes. We ordered shared training loci by size, with a randomized order within ties. We assigned opposite arms at random in adjacent pairs, then equalized row counts using the reservoir of unrelated training rows. Both arms used the same forest seed and all steps of feature selection were repeated within arm. We selected one prediction from each fit for each shared test row, ordered by which arm contained its locus. Controls without relatives use a fixed arm order. An AUC comparison evaluates two sets of predictions and is not additive across transcripts. For an additive measure, take the three-class Brier loss $\sum_k (p_k-1\{Y=k\})^2$ and average the loss reduction across replicates of each distinct transcript. Group error summaries condition on the fitted predictions and omit repeated-training uncertainty.
+
+The separate regression uses XGBoost 2.1.4 with 1,200 trees, depth eight, learning rate 0.12 and gamma 0.05. Seed 688 gives the repository’s 95\% training division with 311 test cases after the smaller division. Fit preprocessing and select features at 0.05 using training quartile groups before outcome filtering. Keep the open interval from one training standard deviation below the mean to three above it, including on the test set. Rescale the response within retained training cases and invert that rescaling before evaluation. The untrimmed evaluation reuses exactly the same fit on all 311.
+
+\mkhead{Verification files}
+
+\begin{itemize}
+ \item Score and end inventory (\nolinkurl{out/U1/inventory.csv}), matching diagnostics (\nolinkurl{out/U1/powers.csv}), rank comparisons (\nolinkurl{out/U1/targets.csv}) and summary across depths (\nolinkurl{out/U2/summary.csv}).
+ \item Test-split comparisons (\nolinkurl{out/U3/average_row.csv}), chromosome folds (\nolinkurl{out/U3/average_block.csv}), within-gene prediction (\nolinkurl{out/U3/paired.csv}) and regression (\nolinkurl{out/U3/reg_scores.csv}).
+ \item Training arm sizes (\nolinkurl{out/U4/sizes.csv}), per-split results (\nolinkurl{out/U4/performance.csv}), paired loss summaries (\nolinkurl{out/U4/paired.csv}) and rank reversals (\nolinkurl{out/U5/transitions.csv}).
+ \item End comparisons (\nolinkurl{out/U6/averages.csv}). An exact lookup baseline for one end averages observed training one-hot labels at that end with one additional pseudo-observation of the overall training class frequencies. Unseen ends receive those frequencies. It is an illustration of the predictive value of exact recurrence.
+ 
+\end{itemize}
+
+\mkhead{Computational resources}
+
+The calculations and figures use NumPy,\cite{r47} pandas,\cite{r48} SciPy \cite{r49} and Matplotlib.\cite{r50} The regularized logarithm uses DESeq2 \cite{r32} in \href{https://www.r-project.org/}{R}.
+
+\FloatBarrier
+\mkhead{AI assistance}
+OpenAI Codex was used extensively to develop research questions, write and run analysis code, reanalyse published data, develop and test statistical comparisons, check references, prepare figures, interpret results, draft and revise the manuscript, and prepare the LaTeX files.
+\Needspace{9\baselineskip}
+\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{99}
+
+
+\bibitem{r1} Vicent Pelechano, Wu Wei, Lars M. Steinmetz (2013). \href{https://doi.org/10.1038/nature12121}{Extensive transcriptional heterogeneity revealed by isoform profiling}. \textit{Nature} · \nolinkurl{10.1038/nature12121}
+
+\bibitem{r2} Christina Akirtava, Gemma E May, C Joel McManus (2025). \href{https://doi.org/10.1093/nar/gkaf165}{Deciphering the landscape of cis-acting sequences in natural yeast transcript leaders}. \textit{Nucleic Acids Research} · \nolinkurl{10.1093/nar/gkaf165}
+
+\bibitem{r3} Gemma E May, Christina Akirtava, Matthew Agar-Johnson, Jelena Micic, John Woolford, Joel McManus (2023). \href{https://doi.org/10.7554/elife.69611}{Unraveling the influences of sequence and position on yeast uORF activity using massively parallel reporter systems and machine learning}. \textit{eLife} · \nolinkurl{10.7554/elife.69611}
+
+\bibitem{r4} Zhaolian Lu, Zhenguo Lin (2019). \href{https://doi.org/10.1101/gr.245456.118}{Pervasive and dynamic transcription initiation in Saccharomyces cerevisiae}. \textit{Genome Research} · \nolinkurl{10.1101/gr.245456.118}
+
+\bibitem{r5} Joshua A. Arribere, Wendy V. Gilbert (2013). \href{https://doi.org/10.1101/gr.150342.112}{Roles for transcript leaders in translation and mRNA decay revealed by transcript leader sequencing}. \textit{Genome Research} · \nolinkurl{10.1101/gr.150342.112}
+
+\bibitem{r6} Xi Wang, Jingyi Hou, Claudia Quedenau, Wei Chen (2016). \href{https://doi.org/10.15252/msb.20166941}{Pervasive isoform-specific translational regulation via alternative transcription start sites in mammals}. \textit{Molecular Systems Biology} · \nolinkurl{10.15252/msb.20166941}
+
+\bibitem{r7} Yu Zhan, Zhenbin Hu, Zhaolian Lu, Zhenguo Lin (2025). \href{https://doi.org/10.1093/nargab/lqaf152}{The patterns of alternative TSS usage explain the highly heterogeneous landscape of 5\ensuremath{^{\prime}}UTR lengths in eukaryotes}. \textit{NAR Genomics and Bioinformatics} · \nolinkurl{10.1093/nargab/lqaf152}
+
+\bibitem{r8} Ramona Weber, Umesh Ghoshdastider, Daniel Spies, Clara Duré, Fabiola Valdivia-Francia, Merima Forny, Mark Ormiston, Peter F. Renz, David Taborsky, Merve Yigit, Martino Bernasconi, Homare Yamahachi, Ataman Sendoel (2022). \href{https://doi.org/10.1038/s41388-022-02578-2}{Monitoring the 5\ensuremath{^{\prime}}UTR landscape reveals isoform switches to drive translational efficiencies in cancer}. \textit{Oncogene} · \nolinkurl{10.1038/s41388-022-02578-2}
+
+\bibitem{r9} Giulia Cardamone, Melanie Flohr, Irina Bode, Tobias Schmid (2026). \href{https://doi.org/10.1002/wrna.70060}{Impact of the Diversity in the 5\ensuremath{^{\prime}} UTR on Translation Regulation}. \textit{WIREs RNA} · \nolinkurl{10.1002/wrna.70060}
+
+\bibitem{r10} Fairlie Reese, Brian Williams, Gabriela Balderrama-Gutierrez, Dana Wyman, Muhammed Hasan Çelik, Elisabeth Rebboah, Narges Rezaie, Diane Trout, Milad Razavi-Mohseni, Yunzhe Jiang, Beatrice Borsari, Samuel Morabito, Heidi Yahan Liang, Cassandra J. McGill, Sorena Rahmanian, Jasmine Sakr, Shan Jiang, Weihua Zeng, Klebea Carvalho, Annika K. Weimer, Louise A. Dionne, Ariel McShane, Karan Bedi, Shaimae I. Elhajjajy, Sean Upchurch, Jennifer Jou, Ingrid Youngworth, Idan Gabdank, Paul Sud, Otto Jolanki, J. Seth Strattan, Meenakshi S. Kagda, Michael P. Snyder, Ben C. Hitz, Jill E. Moore, Zhiping Weng, David Bennett, Laura Reinholdt, Mats Ljungman, Michael A. Beer, Mark B. Gerstein, Lior Pachter, Roderic Guigó, Barbara J. Wold, Ali Mortazavi (2023). \href{https://doi.org/10.1101/2023.05.15.540865}{The ENCODE4 long-read RNA-seq collection reveals distinct classes of transcript structure diversity}. \textit{Preprint · bioRxiv} · \nolinkurl{10.1101/2023.05.15.540865}
+
+\bibitem{r11} Xin Li, Hanyun Que, Zhaoyu Liu, Guoqing Xu, Yipeng Wang, Zhaotong Cong, Liang Leng, Sha Wu, Chunyan Chen (2026). \href{https://doi.org/10.3390/ijms27010487}{Long-Read Sequencing Reveals Cell- and State-Specific Alternative Splicing in 293T and A549 Cell Transcriptomes}. \textit{International Journal of Molecular Sciences} · \nolinkurl{10.3390/ijms27010487}
+
+\bibitem{r12} Yuan Gao, Feng Wang, Robert Wang, Eric Kutschera, Yang Xu, Stephan Xie, Yuanyuan Wang, Kathryn E. Kadash-Edmondson, Lan Lin, Yi Xing (2023). \href{https://doi.org/10.1126/sciadv.abq5072}{ESPRESSO: Robust discovery and quantification of transcript isoforms from error-prone long-read RNA-seq data}. \textit{Science Advances} · \nolinkurl{10.1126/sciadv.abq5072}
+
+\bibitem{r13} Dafni A. Glinos, Garrett Garborcauskas, Paul Hoffman, Nava Ehsan, Lihua Jiang, Alper Gokden, Xiaoguang Dai, François Aguet, Kathleen L. Brown, Kiran Garimella, Tera Bowers, Maura Costello, Kristin Ardlie, Ruiqi Jian, Nathan R. Tucker, Patrick T. Ellinor, Eoghan D. Harrington, Hua Tang, Michael Snyder, Sissel Juul, Pejman Mohammadi, Daniel G. MacArthur, Tuuli Lappalainen, Beryl B. Cummings (2022). \href{https://doi.org/10.1038/s41586-022-05035-y}{Transcriptome variation in human tissues revealed by long-read sequencing}. \textit{Nature} · \nolinkurl{10.1038/s41586-022-05035-y}
+
+\bibitem{r14} Jia-Ying Su, Wei-Ping Li, Mijin Kim, Yu-Chi Chang, Hung-Lun Chiang, Yun-Lin Wang, Ang-Chu Huang, Yu-Tung Hsieh, Yi-Hsuan Chiang, Yen-Ling Ko, Bing-Jen Chiang, Cheng-Han Yang, Yen-Tsung Huang, Chien-Ling Lin (2026). \href{https://doi.org/10.7554/elife.98814}{Massively parallel polyribosome profiling reveals translation defects of human disease-relevant UTR mutations}. \textit{eLife} · \nolinkurl{10.7554/elife.98814}
+
+\bibitem{r15} Ariel Ogran, Tal Havkin-Solomon, Shirly Becker-Herman, Keren David, Idit Shachar, Rivka Dikstein (2022). \href{https://doi.org/10.7554/elife.77714}{Polysome-CAGE of TCL1-driven chronic lymphocytic leukemia revealed multiple N-terminally altered epigenetic regulators and a translation stress signature}. \textit{eLife} · \nolinkurl{10.7554/elife.77714}
+
+\bibitem{r16} Niels Schlusser, Asier González, Muskan Pandey, Mihaela Zavolan (2024). \href{https://doi.org/10.1186/s13059-024-03369-6}{Current limitations in predicting mRNA translation with deep learning models}. \textit{Genome Biology} · \nolinkurl{10.1186/s13059-024-03369-6}
+
+\bibitem{r17} Ariel Ogran, Joseph Green, Daniel Hayat, Sansrity Sinha, Ori Avinoam, Ido Azuri, Rivka Dikstein (2026). \href{https://doi.org/10.1093/nar/gkag1304}{Discovery of translation regulatory features and cross-UTR interactions through precise mapping of mRNA ends and machine learning}. \textit{Nucleic Acids Research} · \nolinkurl{10.1093/nar/gkag1304}
+
+\bibitem{r18} Cole J.T. Lewis, Li H. Xie, Shivani Milind Bhandarkar, Danni Jin, Kyrillos Abdallah, Austin S. Draycott, Yixuan Chen, Carson C. Thoreen, Wendy V. Gilbert (2025). \href{https://doi.org/10.1016/j.molcel.2024.11.030}{Quantitative profiling of human translation initiation reveals elements that potently regulate endogenous and therapeutically modified mRNAs}. \textit{Molecular Cell} · \nolinkurl{10.1016/j.molcel.2024.11.030}
+
+\bibitem{r19} Rachel O. Niederer, Maria F. Rojas-Duran, Boris Zinshteyn, Wendy V. Gilbert (2022). \href{https://doi.org/10.1016/j.cels.2021.12.002}{Direct analysis of ribosome targeting illuminates thousand-fold regulation of translation initiation}. \textit{Cell Systems} · \nolinkurl{10.1016/j.cels.2021.12.002}
+
+\bibitem{r20} William L Noderer, Ross J Flockhart, Aparna Bhaduri, Alexander J Diaz de Arce, Jiajing Zhang, Paul A Khavari, Clifford L Wang (2014). \href{https://doi.org/10.15252/msb.20145136}{Quantitative analysis of mammalian translation initiation sites by FACS-seq}. \textit{Molecular Systems Biology} · \nolinkurl{10.15252/msb.20145136}
+
+\bibitem{r21} Peng Zhang, Dandan He, Yi Xu, Jiakai Hou, Bih-Fang Pan, Yunfei Wang, Tao Liu, Christel M. Davis, Erik A. Ehli, Lin Tan, Feng Zhou, Jian Hu, Yonghao Yu, Xi Chen, Tuan M. Nguyen, Jeffrey M. Rosen, David H. Hawke, Zhe Ji, Yiwen Chen (2017). \href{https://doi.org/10.1038/s41467-017-01981-8}{Genome-wide identification and differential analysis of translational initiation}. \textit{Nature Communications} · \nolinkurl{10.1038/s41467-017-01981-8}
+
+\bibitem{r22} Guo-Liang Chew, Andrea Pauli, Alexander F. Schier (2016). \href{https://doi.org/10.1038/ncomms11663}{Conservation of uORF repressiveness and sequence features in mouse, human and zebrafish}. \textit{Nature Communications} · \nolinkurl{10.1038/ncomms11663}
+
+\bibitem{r23} Edward W J Wallace, Corinne Maufrais, Jade Sales-Lee, Laura R Tuck, Luciana de Oliveira, Frank Feuerbach, Frédérique Moyrand, Prashanthi Natarajan, Hiten D Madhani, Guilhem Janbon (2020). \href{https://doi.org/10.1093/nar/gkaa060}{Quantitative global studies reveal differential translational control by start codon context across the fungal kingdom}. \textit{Nucleic Acids Research} · \nolinkurl{10.1093/nar/gkaa060}
+
+\bibitem{r24} Gábor Csárdi, Alexander Franks, David S. Choi, Edoardo M. Airoldi, D. Allan Drummond (2015). \href{https://doi.org/10.1371/journal.pgen.1005206}{Accounting for Experimental Noise Reveals That mRNA Levels, Amplified by Post-Transcriptional Processes, Largely Determine Steady-State Protein Levels in Yeast}. \textit{PLOS Genetics} · \nolinkurl{10.1371/journal.pgen.1005206}
+
+\bibitem{r25} Christian Oertlin, Julie Lorent, Carl Murie, Luc Furic, Ivan Topisirovic, Ola Larsson (2019). \href{https://doi.org/10.1093/nar/gkz223}{Generally applicable transcriptome-wide analysis of translation using anota2seq}. \textit{Nucleic Acids Research} · \nolinkurl{10.1093/nar/gkz223}
+
+\bibitem{r26} David E. Weinberg, Premal Shah, Stephen W. Eichhorn, Jeffrey A. Hussmann, Joshua B. Plotkin, David P. Bartel (2016). \href{https://doi.org/10.1016/j.celrep.2016.01.043}{Improved Ribosome-Footprint and mRNA Measurements Provide Insights into Dynamics and Regulation of Yeast Translation}. \textit{Cell Reports} · \nolinkurl{10.1016/j.celrep.2016.01.043}
+
+\bibitem{r27} Jimmy Ly, Eric M Smith, Matteo Di Bernardo, Yi Fei Tao, Elizabeth M Black, Ekaterina Khalizeva, Iain M Cheeseman (2026). \href{https://doi.org/10.1038/s44319-026-00776-7}{5\ensuremath{^{\prime}} UTR length shapes alternative N-terminal protein isoforms across cancers and in rare disease}. \textit{EMBO Reports} · \nolinkurl{10.1038/s44319-026-00776-7}
+
+\bibitem{r28} Asia Mendelevich, Svetlana Vinogradova, Saumya Gupta, Andrey A. Mironov, Shamil R. Sunyaev, Alexander A. Gimelbrant (2021). \href{https://doi.org/10.1038/s41467-021-23544-8}{Replicate sequencing libraries are important for quantification of allelic imbalance}. \textit{Nature Communications} · \nolinkurl{10.1038/s41467-021-23544-8}
+
+\bibitem{r29} Dandi Qiao, Corwin M. Zigler, Michael H. Cho, Edwin K. Silverman, Xiaobo Zhou, Peter J. Castaldi, Nan H. Laird (2020). \href{https://doi.org/10.1002/gepi.22337}{Statistical considerations for the analysis of massively parallel reporter assays data}. \textit{Genetic Epidemiology} · \nolinkurl{10.1002/gepi.22337}
+
+\bibitem{r30} Nechama Wieder, Elston N. D’Souza, Alexandra C. Martin-Geary, Frederik H. Lassen, Jonathan Talbot-Martin, Maria Fernandes, Sonia P. Chothani, Owen J. L. Rackham, Sebastian Schafer, Julie L. Aspden, Daniel G. MacArthur, Robert W. Davies, Nicola Whiffin (2024). \href{https://doi.org/10.1186/s13059-024-03248-0}{Differences in 5'untranslated regions highlight the importance of translational regulation of dosage sensitive genes}. \textit{Genome Biology} · \nolinkurl{10.1186/s13059-024-03248-0}
+
+\bibitem{r31} Judith Bernett, David B. Blumenthal, Dominik G. Grimm, Florian Haselbeck, Roman Joeres, Olga V. Kalinina, Markus List (2024). \href{https://doi.org/10.1038/s41592-024-02362-y}{Guiding questions to avoid data leakage in biological machine learning applications}. \textit{Nature Methods} · \nolinkurl{10.1038/s41592-024-02362-y}
+
+\bibitem{r32} Michael I Love, Wolfgang Huber, Simon Anders (2014). \href{https://doi.org/10.1186/s13059-014-0550-8}{Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2}. \textit{Genome Biology} · \nolinkurl{10.1186/s13059-014-0550-8}
+
+\bibitem{r33} Maria F. Rojas-Duran, Wendy V. Gilbert (2012). \href{https://doi.org/10.1261/rna.035865.112}{Alternative transcription start site selection leads to large differences in translation activity in yeast}. \textit{RNA} · \nolinkurl{10.1261/rna.035865.112}
+
+\bibitem{r34} Stephen N Floor, Jennifer A Doudna (2016). \href{https://doi.org/10.7554/elife.10921}{Tunable protein synthesis by transcript isoforms in human cells}. \textit{eLife} · \nolinkurl{10.7554/elife.10921}
+
+\bibitem{r35} Sarah E. Calvo, David J. Pagliarini, Vamsi K. Mootha (2009). \href{https://doi.org/10.1073/pnas.0810916106}{Upstream open reading frames cause widespread reduction of protein expression and are polymorphic among humans}. \textit{Proceedings of the National Academy of Sciences} · \nolinkurl{10.1073/pnas.0810916106}
+
+\bibitem{r36} Paul J. Sample, Ban Wang, David W. Reid, Vlad Presnyak, Iain J. McFadyen, David R. Morris, Georg Seelig (2019). \href{https://doi.org/10.1038/s41587-019-0164-5}{Human 5\ensuremath{^{\prime}} UTR design and variant effect prediction from a massively parallel translation assay}. \textit{Nature Biotechnology} · \nolinkurl{10.1038/s41587-019-0164-5}
+
+\bibitem{r37} Dinghai Zheng, Logan Persyn, Jun Wang, Yue Liu, Fernando Ulloa-Montoya, Can Cenik, Vikram Agarwal (2025). \href{https://doi.org/10.1038/s41587-025-02712-x}{Predicting the translation efficiency of messenger RNA in mammalian cells}. \textit{Nature Biotechnology} · \nolinkurl{10.1038/s41587-025-02712-x}
+
+\bibitem{r38} Adam Frankish, Sílvia Carbonell-Sala, Mark Diekhans, Irwin Jungreis, Jane E Loveland, Jonathan M Mudge, Cristina Sisu, James C Wright, Carme Arnan, If Barnes, Abhimanyu Banerjee, Ruth Bennett, Andrew Berry, Alexandra Bignell, Carles Boix, Ferriol Calvet, Daniel Cerdán-Vélez, Fiona Cunningham, Claire Davidson, Sarah Donaldson, Cagatay Dursun, Reham Fatima, Stefano Giorgetti, Carlos Garcıa Giron, Jose Manuel Gonzalez, Matthew Hardy, Peter W Harrison, Thibaut Hourlier, Zoe Hollis, Toby Hunt, Benjamin James, Yunzhe Jiang, Rory Johnson, Mike Kay, Julien Lagarde, Fergal J Martin, Laura Martínez Gómez, Surag Nair, Pengyu Ni, Fernando Pozo, Vivek Ramalingam, Magali Ruffier, Bianca M Schmitt, Jacob M Schreiber, Emily Steed, Marie-Marthe Suner, Dulika Sumathipala, Irina Sycheva, Barbara Uszczynska-Ratajczak, Elizabeth Wass, Yucheng T Yang, Andrew Yates, Zahoor Zafrulla, Jyoti S Choudhary, Mark Gerstein, Roderic Guigo, Tim J P Hubbard, Manolis Kellis, Anshul Kundaje, Benedict Paten, Michael L Tress, Paul Flicek (2022). \href{https://doi.org/10.1093/nar/gkac1071}{GENCODE: reference annotation for the human and mouse genomes in 2023}. \textit{Nucleic Acids Research} · \nolinkurl{10.1093/nar/gkac1071}
+
+\bibitem{r39} Tanya Barrett, Stephen E. Wilhite, Pierre Ledoux, Carlos Evangelista, Irene F. Kim, Maxim Tomashevsky, Kimberly A. Marshall, Katherine H. Phillippy, Patti M. Sherman, Michelle Holko, Andrey Yefanov, Hyeseung Lee, Naigong Zhang, Cynthia L. Robertson, Nadezhda Serova, Sean Davis, Alexandra Soboleva (2012). \href{https://doi.org/10.1093/nar/gks1193}{NCBI GEO: archive for functional genomics data sets—update}. \textit{Nucleic Acids Research} · \nolinkurl{10.1093/nar/gks1193}
+
+\bibitem{r40} Leo Breiman (2001). \href{https://doi.org/10.1023/a:1010933404324}{Random Forests}. \textit{Machine Learning} · \nolinkurl{10.1023/a:1010933404324}
+
+\bibitem{r41} Fabian Pedregosa, Gaël Varoquaux, Alexandre Gramfort, Vincent Michel, Bertrand Thirion, Olivier Grisel, Mathieu Blondel, Peter Prettenhofer, Ron Weiss, Vincent Dubourg, Jake Vanderplas, Alexandre Passos, David Cournapeau, Matthieu Brucher, Matthieu Perrot, Édouard Duchesnay (2011). \href{https://www.jmlr.org/papers/v12/pedregosa11a.html}{Scikit-learn: Machine Learning in Python}. \textit{Journal of Machine Learning Research 12(85), 2825–2830} · JMLR 12(85)
+
+\bibitem{r42} David J. Hand, Robert J. Till (2001). \href{https://doi.org/10.1023/a:1010920819831}{A Simple Generalisation of the Area Under the ROC Curve for Multiple Class Classification Problems}. \textit{Machine Learning} · \nolinkurl{10.1023/a:1010920819831}
+
+\bibitem{r43} Tianqi Chen, Carlos Guestrin (2016). \href{https://doi.org/10.1145/2939672.2939785}{XGBoost: A Scalable Tree Boosting System}. \textit{Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining} · \nolinkurl{10.1145/2939672.2939785}
+
+\bibitem{r44} Glenn W. Brier (1950). \href{https://doi.org/10.1175/1520-0493(1950)078\%3C0001:vofeit\%3E2.0.co\%3B2}{Verification of forecasts expressed in terms of probability}. \textit{Monthly Weather Review} · \nolinkurl{10.1175/1520-0493(1950)078<0001:vofeit>2.0.co;2}
+
+\bibitem{r45} Christine Mayr, David P. Bartel (2009). \href{https://doi.org/10.1016/j.cell.2009.06.016}{Widespread Shortening of 3\ensuremath{^{\prime}}UTRs by Alternative Cleavage and Polyadenylation Activates Oncogenes in Cancer Cells}. \textit{Cell} · \nolinkurl{10.1016/j.cell.2009.06.016}
+
+\bibitem{r46} Noah Spies, Christopher B. Burge, David P. Bartel (2013). \href{https://doi.org/10.1101/gr.156919.113}{3\ensuremath{^{\prime}} UTR-isoform choice has limited influence on the stability and translational efficiency of most mRNAs in mouse fibroblasts}. \textit{Genome Research} · \nolinkurl{10.1101/gr.156919.113}
+
+\bibitem{r47} Charles R. Harris, K. Jarrod Millman, Stéfan J. van der Walt, Ralf Gommers, Pauli Virtanen, David Cournapeau, Eric Wieser, Julian Taylor, Sebastian Berg, Nathaniel J. Smith, Robert Kern, Matti Picus, Stephan Hoyer, Marten H. van Kerkwijk, Matthew Brett, Allan Haldane, Jaime Fernández del Río, Mark Wiebe, Pearu Peterson, Pierre Gérard-Marchant, Kevin Sheppard, Tyler Reddy, Warren Weckesser, Hameer Abbasi, Christoph Gohlke, Travis E. Oliphant (2020). \href{https://doi.org/10.1038/s41586-020-2649-2}{Array programming with NumPy}. \textit{Nature} · \nolinkurl{10.1038/s41586-020-2649-2}
+
+\bibitem{r48} Wes McKinney (2010). \href{https://doi.org/10.25080/majora-92bf1922-00a}{Data Structures for Statistical Computing in Python}. \textit{Proceedings of the Python in Science Conference} · \nolinkurl{10.25080/majora-92bf1922-00a}
+
+\bibitem{r49} Pauli Virtanen, Ralf Gommers, Travis E. Oliphant, Matt Haberland, Tyler Reddy, David Cournapeau, Evgeni Burovski, Pearu Peterson, Warren Weckesser, Jonathan Bright, Stéfan J. van der Walt, Matthew Brett, Joshua Wilson, K. Jarrod Millman, Nikolay Mayorov, Andrew R. J. Nelson, Eric Jones, Robert Kern, Eric Larson, C J Carey, İlhan Polat, Yu Feng, Eric W. Moore, Jake VanderPlas, Denis Laxalde, Josef Perktold, Robert Cimrman, Ian Henriksen, E. A. Quintero, Charles R. Harris, Anne M. Archibald, Antônio H. Ribeiro, Fabian Pedregosa, Paul van Mulbregt, SciPy 1.0 Contributors (2020). \href{https://doi.org/10.1038/s41592-019-0686-2}{SciPy 1.0: fundamental algorithms for scientific computing in Python}. \textit{Nature Methods} · 10.1038/s41592-019-0686-2 · \href{https://doi.org/10.1038/s41592-020-0772-5}{Author correction} (Box 1 heading and associated text.)
+
+\bibitem{r50} John D. Hunter (2007). \href{https://doi.org/10.1109/mcse.2007.55}{Matplotlib: A 2D Graphics Environment}. \textit{Computing in Science \& Engineering} · \nolinkurl{10.1109/mcse.2007.55}
+
+\end{thebibliography}
+\end{document}
