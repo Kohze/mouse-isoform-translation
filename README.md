@@ -2,7 +2,7 @@
 
 Robin Gounder and Samuel Schmidt · Preprint · 24 December 2026
 
-[Read the paper](article.pdf) · [Download the immutable release](https://github.com/Kohze/mouse-isoform-translation/releases/tag/preprint-2026-12-24-r2)
+[Read the paper](article.pdf) · [Download the immutable release](https://github.com/Kohze/mouse-isoform-translation/releases/tag/preprint-2026-12-29)
 
 ## Revision of 24 December 2026
 
@@ -20,4 +20,4 @@ Compile article.tex twice with XeLaTeX. The main font is Times New Roman. TeX Gy
 
 Check the PDF and source archive against SHA256SUMS.txt in the release. To verify GitHub's signed release attestation, run the following command with GitHub CLI.
 
-    gh release verify preprint-2026-12-24-r2 --repo Kohze/mouse-isoform-translation
+    gh release verify preprint-2026-12-29 --repo Kohze/mouse-isoform-translation
